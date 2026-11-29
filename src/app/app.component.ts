@@ -11,7 +11,7 @@ import { ApiOfflineBannerComponent } from './shared/components/api-offline-banne
   templateUrl: './app.component.html',
 })
 export class AppComponent implements OnInit {
-  title = 'amazon-frontend';
+  title = 'bneshop';
 
   ngOnInit(): void {
     setTimeout(() => {
