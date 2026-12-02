@@ -33,7 +33,7 @@ export class ProductApiService {
       params = params.append('ids', id);
     });
     
-    return this.baseService.get<ApiProduct[]>(`${this.apiCatalogProductUrl}/filter`, { params })
+    return this.baseService.get<ApiProduct[]>(`${this.apiCatalogProductUrl}/filter`, params)
       .pipe(
         map((apiProducts) =>
           apiProducts.map((apiProduct) => this.mapApiProductToProduct(apiProduct))

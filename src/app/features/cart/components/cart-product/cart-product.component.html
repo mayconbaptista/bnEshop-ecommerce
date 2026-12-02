@@ -2,21 +2,33 @@
   <div
     class="space-y-4 md:flex md:items-center md:justify-between md:gap-6 md:space-y-0"
   >
-    <a class="shrink-0 md:order-1">
+    <!--
+      NgOptimizedImage exige width/height OU fill. Sem nenhum dos dois, o ngOnInit
+      da diretiva lança exceção antes de definir o src (a imagem nunca carregava)
+      e interrompe o resto do template (a quantidade só aparecia no próximo ciclo).
+      O fill ocupa a caixa de 80x80; o fundo cinza é o placeholder enquanto carrega.
+    -->
+    <a
+      [routerLink]="['/products', product().id]"
+      class="relative block size-20 shrink-0 overflow-hidden rounded bg-gray-100 md:order-1"
+    >
       <img
-        class="h-20 w-20"
-        alt="imac image"
-        [ngSrc]="cartProduct().product.urlImg"
+        class="object-contain"
+        [ngSrc]="product().urlImg"
+        fill
+        [alt]="product().name"
       />
     </a>
 
-    <label class="sr-only">Choose quantity:</label>
     <div class="flex items-center justify-between md:order-3 md:justify-end">
-      <div class="flex items-center">
+      <div class="flex items-center" role="group" [attr.aria-label]="'Quantidade de ' + product().name">
+        <!-- No 1, o "−" fica desabilitado: para tirar o item, use "Remover". -->
         <button
           type="button"
-          (click)="updateQuantity(-1)"
-          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-100"
+          (click)="changeQuantity(-1)"
+          [disabled]="pending() || cartProduct().quantity <= 1"
+          aria-label="Diminuir quantidade"
+          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <svg
             class="h-2.5 w-2.5 text-gray-900"
@@ -34,18 +46,18 @@
             />
           </svg>
         </button>
-        <input
-          type="text"
-          class="w-10 shrink-0 border-0 bg-transparent text-center text-sm font-medium text-gray-900 focus:outline-none focus:ring-0"
-          placeholder=""
-          [value]="cartProduct().quantity"
-          required
-          [disabled]="true"
-        />
+        <span
+          class="w-10 shrink-0 text-center text-sm font-medium text-gray-900"
+          aria-live="polite"
+        >
+          {{ cartProduct().quantity }}
+        </span>
         <button
           type="button"
-          (click)="updateQuantity(1)"
-          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-100"
+          (click)="changeQuantity(1)"
+          [disabled]="pending()"
+          aria-label="Aumentar quantidade"
+          class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-100 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <svg
             class="h-2.5 w-2.5 text-gray-900"
@@ -66,14 +78,17 @@
       </div>
       <div class="text-end md:order-4 md:w-32">
         <p class="text-base font-bold text-gray-900">
-          {{ cartProduct().product.price | currency : 'BRL' }}
+          {{ product().price | currency : 'BRL' }}
         </p>
       </div>
     </div>
 
     <div class="w-full min-w-0 flex-1 space-y-4 md:order-2 md:max-w-md">
-      <a class="text-base font-medium text-gray-900 hover:underline">
-        {{ cartProduct().product.name }}
+      <a
+        [routerLink]="['/products', product().id]"
+        class="text-base font-medium text-gray-900 hover:underline"
+      >
+        {{ product().name }}
       </a>
 
       <div class="flex items-center gap-4">
@@ -98,13 +113,14 @@
               d="M12.01 6.001C6.5 1 1 8 5.782 13.001L12.011 20l6.23-7C23 8 17.5 1 12.01 6.002Z"
             />
           </svg>
-          Adicionar os favoritos
+          Adicionar aos favoritos
         </button>
 
         <button
           type="button"
-          (click)="removeProduct()"
-          class="inline-flex items-center text-sm font-medium text-red-600 hover:underline"
+          (click)="remove()"
+          [disabled]="pending()"
+          class="inline-flex items-center text-sm font-medium text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
         >
           <svg
             class="me-1.5 h-5 w-5"

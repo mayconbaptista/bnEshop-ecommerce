@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -10,7 +10,12 @@ export class ApiService {
   private http = inject(HttpClient);
   private apiUrl = environment.apiUrl;
 
-  get<T>(endpoint: string, params?: any): Observable<T> {
+  /**
+   * `params` vira a query string. Passe o HttpParams direto, sem embrulhar em
+   * `{ params }`: este método já faz isso. Com o tipo `any`, o embrulho duplo
+   * compilava e gerava `?params=ids=...`, e o Catalog ignorava o filtro.
+   */
+  get<T>(endpoint: string, params?: HttpParams): Observable<T> {
     return this.http.get<T>(`${this.apiUrl}/${endpoint}`, { params });
   }
 
