@@ -84,14 +84,18 @@
         <input 
           matInput
           type="text" 
-          formControlName="userName"
-          id="registerName" 
-          name="registerName" 
+          formControlName="fullName"
+          id="registerName"
+          name="registerName"
           placeholder="Ex: fulano de tal"
           autocomplete="name"
+          [attr.maxlength]="fullNameMaxLength"
           required>
-        @if (this.registerForm.get('userName')?.hasError('required')) {
+        @if (this.registerForm.get('fullName')?.hasError('required')) {
                 <mat-hint align="end">O nome é obrigatório</mat-hint>
+        }
+        @if (this.registerForm.get('fullName')?.hasError('minlength')) {
+                <mat-hint align="end">O nome deve ter no mínimo {{ fullNameMinLength }} caracteres</mat-hint>
         }
     </mat-form-field>
   </div>

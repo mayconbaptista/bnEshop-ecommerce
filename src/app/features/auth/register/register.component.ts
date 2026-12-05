@@ -29,8 +29,16 @@ export class RegisterComponent {
   private router: Router = inject(Router);
   private notificationHandlerService: NotificationHandlerService = inject(NotificationHandlerService);
 
+  // Espelha o [StringLength(150, MinimumLength = 3)] do UserCreateDTo.FullName no Auth.
+  protected readonly fullNameMinLength = 3;
+  protected readonly fullNameMaxLength = 150;
+
   protected registerForm: FormGroup = this.fb.group({
-    userName: [null, Validators.required],
+    fullName: [null, [
+      Validators.required,
+      Validators.minLength(this.fullNameMinLength),
+      Validators.maxLength(this.fullNameMaxLength)
+    ]],
     email: [null, [Validators.required, Validators.email]],
     phoneNumber: [null, [Validators.required, Validators.pattern(/^\+?\d{10,15}$/)]],
     password: [null, [Validators.required, Validators.minLength(6)]],
