@@ -1,30 +1,27 @@
-
-<div class="auth-wrapper">
-
-    <!-- Navegação entre tela de login e register -->
-    <ul class="flex w-full items-center justify-around mb-3">
-      <li class="nav-item">
-        <a 
-              class="flex w-full items-center justify-center rounded-lg bn-bg-blue px-5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-4 focus:ring-yellow-200 transition-colors disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed"
-            id="tab-login" 
-            routerLinkActive="active"
-            routerLink="login"
-        >
+<main class="min-h-[70vh] bg-gray-100 px-4 py-12">
+  <div class="mx-auto flex w-full max-w-[480px] flex-col gap-6 rounded-lg border border-gray-200 bg-white p-6 sm:p-8">
+    <!-- Alterna entre login e cadastro preservando o returnUrl do guard. -->
+    <nav aria-label="Entrar ou cadastrar" class="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
+      <a
+        routerLink="login"
+        queryParamsHandling="preserve"
+        routerLinkActive="!bg-white !text-gray-900 font-bold shadow-sm"
+        ariaCurrentWhenActive="page"
+        class="flex min-h-11 items-center justify-center rounded-md text-[15px] font-medium text-gray-600"
+      >
         Entrar
-        </a>
-      </li>
-      <li class="nav-item">
-        <a 
-              class="flex w-full items-center justify-center rounded-lg bn-bg-green px-5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-4 focus:ring-yellow-200 transition-colors disabled:bg-disabled-bg disabled:text-disabled-text disabled:cursor-not-allowed" 
-            id="tab-register" 
-            routerLink="register"
-            routerLinkActive="active"
-        >
+      </a>
+      <a
+        routerLink="register"
+        queryParamsHandling="preserve"
+        routerLinkActive="!bg-white !text-gray-900 font-bold shadow-sm"
+        ariaCurrentWhenActive="page"
+        class="flex min-h-11 items-center justify-center rounded-md text-[15px] font-medium text-gray-600"
+      >
         Cadastre-se
-        </a>
-      </li>
-    </ul>
+      </a>
+    </nav>
 
-    <!-- Componentes filhos ( login e register)-->
-    <router-outlet></router-outlet>
-</div>
+    <router-outlet />
+  </div>
+</main>

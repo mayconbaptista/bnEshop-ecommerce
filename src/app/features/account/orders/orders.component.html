@@ -1,0 +1,112 @@
+<div class="flex flex-col gap-5">
+  <h1 class="text-[28px] font-bold text-gray-900">Meus pedidos</h1>
+
+  <app-demo-notice>O Order ainda não lista pedidos; aqui aparecem os pedidos feitos neste navegador.</app-demo-notice>
+
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap gap-1 rounded-lg bg-gray-200 p-1" role="group" aria-label="Filtrar pedidos">
+      @for (option of filters; track option.id) {
+        <button
+          type="button"
+          (click)="filter.set(option.id)"
+          [attr.aria-pressed]="filter() === option.id"
+          class="min-h-10 cursor-pointer rounded-md px-3.5 text-sm"
+          [class]="filter() === option.id ? 'bg-white font-bold text-gray-900 shadow-sm' : 'font-medium text-gray-700'"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <label class="relative max-w-[300px] flex-[1_1_220px]">
+      <span class="sr-only">Buscar pedido</span>
+      <svg class="absolute left-3 top-3.5 size-4 text-gray-600" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+      <input type="search" class="bn-input pl-9" placeholder="Nº do pedido ou produto" (input)="onSearch($event)" />
+    </label>
+  </div>
+
+  @switch (status()) {
+    @case ('loading') {
+      @for (n of [1, 2]; track n) {
+        <div class="h-44 animate-pulse rounded-lg border border-gray-200 bg-white" aria-hidden="true"></div>
+      }
+      <p role="status" class="sr-only">Carregando seus pedidos…</p>
+    }
+
+    @case ('error') {
+      <div role="alert" class="bn-card flex flex-col items-center gap-3 text-center">
+        <p class="text-gray-900">Não foi possível carregar seus pedidos.</p>
+        <button type="button" class="bn-btn-outline" (click)="load()">Tentar novamente</button>
+      </div>
+    }
+
+    @default {
+      <p class="sr-only" aria-live="polite">{{ visible().length }} pedido(s) na lista</p>
+
+      @for (order of visible(); track order.id) {
+        <article class="overflow-hidden rounded-lg border border-gray-200 bg-white" [attr.aria-label]="'Pedido ' + order.number">
+          <header class="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-gray-200 bg-gray-50 px-5 py-3.5 text-[13px]">
+            <div class="flex flex-col gap-0.5"><span class="text-gray-600">Pedido</span><strong class="text-sm text-gray-900">#{{ order.number }}</strong></div>
+            <div class="flex flex-col gap-0.5"><span class="text-gray-600">Feito em</span><span class="text-sm text-gray-900">{{ order.createdAt | date: 'dd/MM/yyyy' }}</span></div>
+            <div class="flex flex-col gap-0.5"><span class="text-gray-600">Total</span><span class="text-sm font-medium text-gray-900">{{ order.total | currency: 'BRL' }}</span></div>
+            <span class="ml-auto rounded-full px-2.5 py-1 text-[13px] font-medium" [class]="view(order).badge">{{ view(order).label }}</span>
+          </header>
+
+          <div class="flex flex-wrap items-center gap-5 p-5">
+            <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-3.5">
+              <div class="flex items-center gap-3">
+                <div class="flex gap-1.5">
+                  @for (item of order.items.slice(0, 3); track item.productId) {
+                    <img [src]="item.imageUrl" [alt]="item.name" width="56" height="56" loading="lazy" class="size-14 rounded-md bg-gray-100 object-contain" />
+                  }
+                </div>
+                <div class="flex min-w-0 flex-col gap-0.5 text-sm">
+                  <span class="truncate font-medium text-gray-900">{{ order.items[0].name }}</span>
+                  @if (order.items.length > 1) {
+                    <span class="text-gray-600">e mais {{ order.items.length - 1 }} {{ order.items.length === 2 ? 'item' : 'itens' }}</span>
+                  }
+                </div>
+              </div>
+
+              @if (order.status === 'awaiting_payment') {
+                <span class="text-sm text-gray-700">Pague com Pix para não perder o pedido.</span>
+              }
+
+              @if (view(order).progress > 0 && view(order).progress < 4) {
+                <ol aria-label="Andamento" class="grid grid-cols-4 gap-1.5 text-xs text-gray-600">
+                  @for (step of steps; track step; let i = $index) {
+                    <li class="flex flex-col gap-1.5">
+                      <span class="h-1.5 rounded-full" [class]="i < view(order).progress ? 'bg-gray-900' : 'bg-gray-200'"></span>
+                      {{ step }}
+                    </li>
+                  }
+                </ol>
+              }
+            </div>
+
+            <div class="flex flex-[0_1_200px] flex-col gap-2">
+              @if (order.status === 'awaiting_payment') {
+                <a routerLink="/checkout" [queryParams]="{ pedido: order.id }" class="bn-btn-primary min-h-11 text-[15px]">Pagar com Pix</a>
+              } @else if (order.status === 'delivered' || order.status === 'cancelled') {
+                <button type="button" class="bn-btn-primary min-h-11 text-[15px]" [disabled]="rebuying() === order.id" (click)="buyAgain(order)">
+                  {{ rebuying() === order.id ? 'Adicionando…' : 'Comprar novamente' }}
+                </button>
+              }
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <div class="flex flex-col items-center gap-3 rounded-lg border border-dashed border-gray-400 bg-white px-6 py-10 text-center">
+          <svg class="size-8 text-gray-600" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z" /><path d="M3 8v8l9 5 9-5V8" /></svg>
+          @if (orders().length === 0) {
+            <strong class="text-base text-gray-900">Você ainda não fez pedidos</strong>
+            <span class="text-sm text-gray-600">Quando comprar, seus pedidos aparecem aqui.</span>
+          } @else {
+            <strong class="text-base text-gray-900">Nenhum pedido aqui</strong>
+            <span class="text-sm text-gray-600">Nenhum pedido corresponde a este filtro ou busca.</span>
+          }
+          <a routerLink="/" class="bn-link text-[15px]">Ver produtos</a>
+        </div>
+      }
+    }
+  }
+</div>

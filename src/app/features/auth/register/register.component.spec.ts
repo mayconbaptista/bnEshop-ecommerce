@@ -1,79 +1,93 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter, Router } from '@angular/router';
-import { provideToastr } from 'ngx-toastr';
-import { RegisterComponent } from './register.component';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { Router } from '@angular/router';
 
-const REGISTER_URL = 'api/Auth/register';
+import { RegisterComponent } from './register.component';
+import { appTestProviders } from '../../../core/testing/test-providers';
+import { PASSWORD_STORE } from '../../../core/services/browser-credentials.service';
 
 describe('RegisterComponent', () => {
-  let component: RegisterComponent;
   let fixture: ComponentFixture<RegisterComponent>;
   let http: HttpTestingController;
+  let passwordStore: jasmine.Spy;
 
-  /** Preenche o formulário com dados válidos, variando só o nome. */
-  function fillForm(fullName: string): void {
-    component['registerForm'].setValue({
-      fullName,
-      email: 'fulano@example.com',
-      phoneNumber: '11999999999',
-      password: 'Test@123',
-      confirmPassword: 'Test@123',
-      acceptTerms: true,
-    });
-  }
+  const type = (selector: string, value: string) => {
+    const input = fixture.nativeElement.querySelector(selector) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('blur'));
+  };
+
+  const fillValidForm = () => {
+    type('input[autocomplete=name]', 'Maria Silva');
+    type('input[type=email]', 'maria@exemplo.com');
+    type('input[type=tel]', '11912345678');
+    type('#register-password', '123456');
+    type('#register-confirm', '123456');
+    (fixture.nativeElement.querySelector('input[type=checkbox]') as HTMLInputElement).click();
+    fixture.detectChanges();
+  };
+
+  const submit = () => fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
 
   beforeEach(async () => {
+    passwordStore = jasmine.createSpy('passwordStore').and.resolveTo(undefined);
+
     await TestBed.configureTestingModule({
       imports: [RegisterComponent],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideRouter([]),
-        provideNoopAnimations(),
-        provideToastr(),
-      ],
+      providers: [...appTestProviders(), { provide: PASSWORD_STORE, useValue: passwordStore }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RegisterComponent);
-    component = fixture.componentInstance;
     http = TestBed.inject(HttpTestingController);
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  it('aplica a máscara no celular e envia só os dígitos ao Auth', () => {
+    fillValidForm();
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+    expect((fixture.nativeElement.querySelector('input[type=tel]') as HTMLInputElement).value).toBe('(11) 91234-5678');
+
+    submit();
+    const req = http.expectOne((r) => r.url.endsWith('/api/Auth/register'));
+    expect(req.request.body.phoneNumber).toBe('11912345678');
   });
 
-  // #16: o nome ia para o UserName do Identity, que recusa espaço e acento.
-  for (const nome of ['maycon douglas', 'João da Silva']) {
-    it(`aceita nome com espaço e acento: "${nome}"`, () => {
-      fillForm(nome);
-      expect(component['registerForm'].valid).toBeTrue();
+  it('avisa quando as senhas não coincidem', () => {
+    type('#register-password', '123456');
+    type('#register-confirm', '654321');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('As senhas não coincidem');
+  });
+
+  it('conta criada: oferece salvar a senha com o e-mail como login, e não o celular', () => {
+    fillValidForm();
+    submit();
+
+    http.expectOne((r) => r.url.endsWith('/api/Auth/register')).flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(passwordStore).toHaveBeenCalledOnceWith({
+      id: 'maria@exemplo.com',
+      password: '123456',
+      name: 'Maria Silva',
     });
-  }
-
-  it('exige no mínimo 3 caracteres no nome', () => {
-    fillForm('ab');
-    expect(component['registerForm'].get('fullName')?.hasError('minlength')).toBeTrue();
   });
 
-  it('envia "fullName" (e não "userName") no corpo do POST /register', () => {
-    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
-    fillForm('João da Silva');
+  it('cadastro recusado não oferece salvar a senha', () => {
+    fillValidForm();
+    submit();
 
-    component.onSubmit();
+    http
+      .expectOne((r) => r.url.endsWith('/api/Auth/register'))
+      .flush({ title: 'E-mail já cadastrado' }, { status: 400, statusText: 'Bad Request' });
 
-    const req = http.expectOne((r) => r.url.endsWith(REGISTER_URL));
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.fullName).toBe('João da Silva');
-    expect('userName' in req.request.body).toBeFalse();
+    expect(passwordStore).not.toHaveBeenCalled();
+  });
 
-    req.flush(null);
-    expect(navigate).toHaveBeenCalledWith(['/auth/login']);
+  it('marca o e-mail como login para os gerenciadores de senha', () => {
+    const email = fixture.nativeElement.querySelector('input[type=email]') as HTMLInputElement;
+    expect(email.autocomplete).toBe('username');
   });
 });

@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { ApiService } from './api.service';
 import { Observable, tap } from 'rxjs';
 import { UserLogin, Token, UserRegister } from '../models/';
+import { AuthSessionService } from './auth-session.service';
 
 @Injectable({
   providedIn: 'root'
@@ -10,20 +11,13 @@ export class LoginApiService {
 
   private readonly authBaseUrl = 'api/Auth';
   private baseService:ApiService = inject(ApiService);
+  private session = inject(AuthSessionService);
 
-  constructor() { }
-
-  public login(data:UserLogin): Observable<Token> {
+  /** `remember`: "Lembrar-me" marcado guarda o token além do fechamento da aba. */
+  public login(data: UserLogin, remember = true): Observable<Token> {
     return this.baseService
       .post<Token>(`${this.authBaseUrl}/login`, data)
-      .pipe(tap({
-        next: (response: Token) => {
-
-          console.log('1. Login successful:', response);
-
-          localStorage.setItem('accessToken', response.accessToken);
-        }
-      }));
+      .pipe(tap((response: Token) => this.session.start(response.accessToken, remember)));
   }
 
   public register(data: UserRegister): Observable<void> {

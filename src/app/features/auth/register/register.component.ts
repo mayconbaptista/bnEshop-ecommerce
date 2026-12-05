@@ -1,69 +1,95 @@
-import { Component, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormField, MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from '@angular/material/input';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { UserRegister } from '../../../core/models';
+import { BrowserCredentialsService } from '../../../core/services/browser-credentials.service';
 import { LoginApiService } from '../../../core/services/login-api.service';
-import { Router } from '@angular/router';
 import { NotificationHandlerService } from '../../../core/services/notification-handler.service';
+import { onlyDigits } from '../../../core/utils/br-format';
+import { matchFields, phoneValidator } from '../../../core/validators/br-validators';
+import { InputMaskDirective } from '../../../shared/directives/input-mask.directive';
+import { SocialLoginComponent } from '../components/social-login/social-login.component';
+
+type RegisterField = 'fullName' | 'email' | 'phoneNumber' | 'password' | 'confirmPassword' | 'acceptTerms';
 
 @Component({
   selector: 'app-register',
-  imports: [    
-    MatFormFieldModule,
-    MatInputModule,
-    ReactiveFormsModule,
-    MatButtonModule
-  ],
+  imports: [ReactiveFormsModule, RouterLink, SocialLoginComponent, InputMaskDirective],
   templateUrl: './register.component.html',
-  styleUrl: './register.component.css'
 })
-
-
 export class RegisterComponent {
-
-  constructor() {}
-
-  private fb: FormBuilder= inject(FormBuilder);
-  private loginApiService: LoginApiService = inject(LoginApiService);
-  private router: Router = inject(Router);
-  private notificationHandlerService: NotificationHandlerService = inject(NotificationHandlerService);
+  private readonly fb = inject(FormBuilder);
+  private readonly loginApiService = inject(LoginApiService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly notification = inject(NotificationHandlerService);
+  private readonly credentials = inject(BrowserCredentialsService);
 
   // Espelha o [StringLength(150, MinimumLength = 3)] do UserCreateDTo.FullName no Auth.
   protected readonly fullNameMinLength = 3;
   protected readonly fullNameMaxLength = 150;
 
-  protected registerForm: FormGroup = this.fb.group({
-    fullName: [null, [
-      Validators.required,
-      Validators.minLength(this.fullNameMinLength),
-      Validators.maxLength(this.fullNameMaxLength)
-    ]],
-    email: [null, [Validators.required, Validators.email]],
-    phoneNumber: [null, [Validators.required, Validators.pattern(/^\+?\d{10,15}$/)]],
-    password: [null, [Validators.required, Validators.minLength(6)]],
-    confirmPassword: [null, Validators.required],
-    acceptTerms: [false, Validators.requiredTrue]
-  });
+  protected readonly showPassword = signal(false);
+  protected readonly submitting = signal(false);
 
-  public onSubmit(): void {
-    if (this.registerForm.valid) {
-      const registerData = this.registerForm.value;
-      this.loginApiService.register(registerData).subscribe({
-        next: (token) => {
-          this.notificationHandlerService.handleHttpSuccess('Usuário registrado com sucesso!.');
-          this.router.navigate(['/auth/login']);
-        },
-        error: (error) => {
-          this.notificationHandlerService.handleHttpError(error);
-        }
-      });
-    }
+  protected readonly registerForm = this.fb.nonNullable.group(
+    {
+      fullName: ['', [
+        Validators.required,
+        Validators.minLength(this.fullNameMinLength),
+        Validators.maxLength(this.fullNameMaxLength),
+      ]],
+      email: ['', [Validators.required, Validators.email]],
+      phoneNumber: ['', [Validators.required, phoneValidator]],
+      password: ['', [Validators.required, Validators.minLength(6)]],
+      confirmPassword: ['', Validators.required],
+      acceptTerms: [false, Validators.requiredTrue],
+    },
+    { validators: matchFields('password', 'confirmPassword') }
+  );
+
+  protected invalid(name: RegisterField): boolean {
+    const control = this.registerForm.controls[name];
+    return control.invalid && control.touched;
   }
 
-  protected senhasDiferentes(): boolean {
-    const password = this.registerForm.get('password')?.value;
-    const confirmPassword = this.registerForm.get('confirmPassword')?.value;
-    return password !== confirmPassword;
+  protected passwordsDiffer(): boolean {
+    return this.registerForm.hasError('passwordMismatch') && this.registerForm.controls.confirmPassword.touched;
+  }
+
+  protected onSubmit(): void {
+    if (this.registerForm.invalid) {
+      this.registerForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.registerForm.getRawValue();
+    // O Auth valida [Phone]: vai só com dígitos, sem a máscara.
+    const payload: UserRegister = { ...value, phoneNumber: onlyDigits(value.phoneNumber) };
+    // Senha visível é type="text": o navegador não a reconhece como senha.
+    this.showPassword.set(false);
+    this.submitting.set(true);
+
+    this.loginApiService
+      .register(payload)
+      .pipe(
+        finalize(() => this.submitting.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => {
+          // O login é o e-mail (ADR-016). Se o usuário salvar, a tela de login já vem preenchida.
+          this.credentials.save({ id: value.email, password: value.password, name: value.fullName });
+          this.notification.handleHttpSuccess('Conta criada! Agora é só entrar.');
+          this.router.navigate(['/auth/login'], {
+            queryParams: this.route.snapshot.queryParams,
+          });
+        },
+        error: (error: HttpErrorResponse) => this.notification.handleHttpError(error),
+      });
   }
 }

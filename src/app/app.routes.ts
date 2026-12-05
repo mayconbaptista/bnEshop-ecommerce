@@ -4,9 +4,8 @@ import { CartComponent } from './features/cart/cart.component';
 import { ProductComponent } from './features/product/product.component';
 import { AuthComponent } from './features/auth/auth.component';
 import { LoginComponent } from './features/auth/login/login.component';
-import { CheckoutComponent } from './features/checkout/checkout.component';
 import { RegisterComponent } from './features/auth/register/register.component';
-import {authGuard} from './core/guards/auth.guard';
+import { authGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -33,16 +32,27 @@ export const routes: Routes = [
       {
         path: 'login',
         component: LoginComponent,
+        title: 'Entrar · BnEshop',
       },
       {
         path: 'register',
-        component: RegisterComponent
+        component: RegisterComponent,
+        title: 'Cadastre-se · BnEshop',
       }
     ]
   },
+  // Checkout e área do cliente em lazy loading: só quem chega até eles baixa
+  // o código, e o bundle inicial (vitrine) não cresce.
   {
     path: 'checkout',
-    component: CheckoutComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard],
+    title: 'Checkout · BnEshop',
+    loadComponent: () =>
+      import('./features/checkout/checkout.component').then((m) => m.CheckoutComponent),
+  },
+  {
+    path: 'conta',
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
   }
 ];

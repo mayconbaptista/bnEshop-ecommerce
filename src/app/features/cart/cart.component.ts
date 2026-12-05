@@ -3,13 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { Observable, map, of, switchMap } from 'rxjs';
 import { CartProductComponent } from './components/cart-product/cart-product.component';
 import { CartProductLoadingComponent } from './components/cart-product-loading/cart-product-loading.component';
-import { CartItem } from '../../core/models/cart-item';
 import { CartProduct } from '../../core/models/cart-product';
-import { CartApiService } from '../../core/services/cart-api.service';
-import { ProductService } from '../../core/services/product.service';
+import { CartService } from '../../core/services/cart.service';
 
 /**
  * Estados da tela. Sem o 'loading', a lista começava vazia e o template
@@ -34,8 +31,7 @@ type CartStatus = 'loading' | 'ready' | 'unauthenticated' | 'error';
 })
 export class CartComponent implements OnInit {
 
-  private readonly cartApiService = inject(CartApiService);
-  private readonly productService = inject(ProductService);
+  private readonly cartService = inject(CartService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly status = signal<CartStatus>('loading');
@@ -59,12 +55,9 @@ export class CartComponent implements OnInit {
   protected loadCart(): void {
     this.status.set('loading');
 
-    this.cartApiService
-      .listarTodos()
-      .pipe(
-        switchMap((items) => this.attachProducts(items)),
-        takeUntilDestroyed(this.destroyRef)
-      )
+    this.cartService
+      .loadProducts()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (cartProducts) => {
           this.cartProducts.set(cartProducts);
@@ -76,27 +69,6 @@ export class CartComponent implements OnInit {
           this.status.set(error.status === 401 ? 'unauthenticated' : 'error');
         },
       });
-  }
-
-  /**
-   * O carrinho é a fonte da verdade da QUANTIDADE; o catálogo só completa nome,
-   * preço e imagem. Por isso o laço percorre os itens, não os produtos.
-   */
-  private attachProducts(items: CartItem[]): Observable<CartProduct[]> {
-    if (items.length === 0) {
-      return of([]);
-    }
-
-    return this.productService.getByIds(items.map((item) => item.productId)).pipe(
-      map((products) => {
-        const byId = new Map(products.map((product) => [product.id, product]));
-
-        return items
-          .filter((item) => byId.has(item.productId))
-          .map((item) => ({ product: byId.get(item.productId)!, quantity: item.quantity }))
-          .sort((a, b) => a.product.name.localeCompare(b.product.name));
-      })
-    );
   }
 
   protected onQuantityChange(productId: string, quantity: number): void {

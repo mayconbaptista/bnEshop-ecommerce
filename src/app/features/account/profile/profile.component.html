@@ -1,0 +1,158 @@
+<div class="flex flex-col gap-6">
+  <h1 class="text-[28px] font-bold text-gray-900">Minha conta</h1>
+
+  <app-demo-notice>O backend ainda não tem perfil, foto nem troca de senha. Os dados ficam só neste navegador.</app-demo-notice>
+
+  <!-- Foto de perfil -->
+  <section class="bn-card flex flex-wrap items-center gap-6" aria-labelledby="photo-title">
+    <div class="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-amber-100 text-[32px] font-bold text-amber-900 ring-4 ring-white outline outline-1 outline-gray-200">
+      @if (photoUrl()) {
+        <img [src]="photoUrl()" alt="Sua foto de perfil" width="96" height="96" class="size-full object-cover" />
+      } @else {
+        <span aria-hidden="true">{{ session.user()?.initials }}</span>
+      }
+    </div>
+    <div class="flex min-w-0 flex-[1_1_240px] flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <h2 id="photo-title" class="text-lg font-medium text-gray-900">Foto de perfil</h2>
+        <p class="text-sm text-gray-600">JPG ou PNG, até 1 MB. Ela aparece no menu do usuário.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <label class="bn-btn-primary relative min-h-11 text-[15px] focus-within:ring-4 focus-within:ring-yellow-200" [class.opacity-60]="uploadingPhoto()">
+          <svg class="size-[18px]" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          {{ uploadingPhoto() ? 'Enviando…' : photoUrl() ? 'Trocar foto' : 'Enviar foto' }}
+          <input
+            type="file"
+            accept="image/png, image/jpeg"
+            class="absolute inset-0 cursor-pointer opacity-0"
+            [disabled]="uploadingPhoto()"
+            (change)="onPhotoSelected($event)"
+            aria-describedby="photo-error"
+          />
+        </label>
+        @if (photoUrl()) {
+          <button type="button" class="bn-btn-outline" (click)="removePhoto()">Remover</button>
+        }
+      </div>
+      @if (photoError(); as message) {
+        <span id="photo-error" class="bn-error" role="alert">{{ message }}</span>
+      }
+    </div>
+  </section>
+
+  @switch (status()) {
+    @case ('loading') {
+      <div class="bn-card h-80 animate-pulse bg-gray-50" aria-hidden="true"></div>
+      <p role="status" class="sr-only">Carregando seus dados…</p>
+    }
+    @case ('error') {
+      <div role="alert" class="bn-card flex flex-col items-center gap-3 text-center">
+        <p class="text-gray-900">Não foi possível carregar seus dados.</p>
+        <button type="button" class="bn-btn-outline" (click)="loadProfile()">Tentar novamente</button>
+      </div>
+    }
+    @default {
+      <!-- Dados pessoais -->
+      <form class="bn-card flex flex-col gap-5" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate aria-labelledby="profile-title">
+        <h2 id="profile-title" class="text-lg font-medium text-gray-900">Dados pessoais</h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="bn-label">
+            Nome completo
+            <input class="bn-input" type="text" formControlName="fullName" autocomplete="name" [attr.aria-invalid]="invalid('fullName')" />
+            @if (invalid('fullName')) {
+              <span class="bn-error">Informe seu nome (mínimo de 3 letras).</span>
+            }
+          </label>
+          <label class="bn-label">
+            E-mail
+            <input class="bn-input" type="email" [value]="session.user()?.email ?? ''" readonly aria-describedby="email-hint" />
+            <span id="email-hint" class="bn-hint">É o seu login; não dá para trocar por aqui.</span>
+          </label>
+          <label class="bn-label">
+            Celular
+            <input class="bn-input" type="tel" inputmode="tel" formControlName="phone" bnMask="phone" autocomplete="tel" placeholder="(00) 00000-0000" [attr.aria-invalid]="invalid('phone')" />
+            @if (invalid('phone')) {
+              <span class="bn-error">Celular inválido: use DDD + número.</span>
+            }
+          </label>
+          <label class="bn-label">
+            <span>CPF <span class="bn-hint">usado na nota fiscal</span></span>
+            <input class="bn-input" type="text" inputmode="numeric" formControlName="cpf" bnMask="cpf" placeholder="000.000.000-00" [attr.aria-invalid]="invalid('cpf')" />
+            @if (invalid('cpf')) {
+              <span class="bn-error">CPF inválido.</span>
+            }
+          </label>
+          <label class="bn-label">
+            Data de nascimento
+            <input class="bn-input" type="date" formControlName="birthDate" autocomplete="bday" />
+          </label>
+        </div>
+
+        <fieldset class="flex flex-col gap-1 border-t border-gray-200 pt-4">
+          <legend class="mb-1 text-[15px] font-medium text-gray-900">Comunicação</legend>
+          <label class="flex min-h-11 items-center gap-3 text-[15px] text-gray-900">
+            <input type="checkbox" formControlName="notifyOrders" class="size-[18px] accent-gray-900" />
+            Avisos sobre meus pedidos por e-mail
+          </label>
+          <label class="flex min-h-11 items-center gap-3 text-[15px] text-gray-900">
+            <input type="checkbox" formControlName="notifyOffers" class="size-[18px] accent-gray-900" />
+            Ofertas e novidades da BnEshop
+          </label>
+        </fieldset>
+
+        <div class="flex justify-end">
+          <button type="submit" class="bn-btn-dark" [disabled]="savingProfile() || profileForm.pristine">
+            {{ savingProfile() ? 'Salvando…' : 'Salvar alterações' }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+
+  <!-- Segurança -->
+  <form class="bn-card flex flex-col gap-5" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate aria-labelledby="security-title">
+    <div class="flex flex-col gap-1">
+      <h2 id="security-title" class="text-lg font-medium text-gray-900">Segurança</h2>
+      <p class="text-sm text-gray-600">Para trocar a senha, confirme a atual.</p>
+    </div>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <label class="bn-label">
+        Senha atual
+        <input class="bn-input" type="password" formControlName="currentPassword" autocomplete="current-password" [attr.aria-invalid]="passwordInvalid('currentPassword')" />
+        @if (passwordInvalid('currentPassword')) {
+          <span class="bn-error">Informe a senha atual.</span>
+        }
+      </label>
+      <label class="bn-label">
+        Nova senha
+        <input class="bn-input" type="password" formControlName="newPassword" autocomplete="new-password" [attr.aria-invalid]="passwordInvalid('newPassword')" />
+        @if (passwordInvalid('newPassword')) {
+          <span class="bn-error">Mínimo de 6 caracteres.</span>
+        }
+      </label>
+      <label class="bn-label">
+        Confirme a nova senha
+        <input class="bn-input" type="password" formControlName="confirmPassword" autocomplete="new-password" [attr.aria-invalid]="passwordsDiffer()" />
+        @if (passwordsDiffer()) {
+          <span class="bn-error" role="alert">As senhas não coincidem</span>
+        }
+      </label>
+    </div>
+    <div class="flex justify-end">
+      <button type="submit" class="bn-btn-outline" [disabled]="savingPassword()">
+        {{ savingPassword() ? 'Atualizando…' : 'Atualizar senha' }}
+      </button>
+    </div>
+  </form>
+
+  <!-- Excluir conta -->
+  <section class="bn-card flex flex-wrap items-center justify-between gap-3 py-5" aria-labelledby="delete-title">
+    <div class="flex flex-[1_1_280px] flex-col gap-1">
+      <h2 id="delete-title" class="text-base font-medium text-gray-900">Excluir conta</h2>
+      <p class="text-sm text-gray-600">Apaga seus dados e o histórico de pedidos. Não dá para desfazer.</p>
+    </div>
+    <button type="button" class="bn-btn-outline border-red-700 text-red-700 hover:bg-red-50" (click)="deleteAccount()">
+      Excluir minha conta
+    </button>
+  </section>
+</div>

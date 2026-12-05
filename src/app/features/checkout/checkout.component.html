@@ -1,38 +1,106 @@
-<main class="bg-white py-8 antialiased md:py-16">
-  <section class="mx-auto max-w-screen-xl px-4 2xl:px-0 items-center">
-    <h2 class="text-xl font-semibold text-gray-900 sm:text-2xl">
-      Checkout
-    </h2>
-      <mat-stepper 
-        [linear]="true"
-        #stepper 
-        class="mt-6 sm:mt-8 md:gap-6 md:items-center lg:flex lg:items-center xl:gap-8"
-      >
-        <mat-step>
-          <ng-template matStepLabel>Endereço de entrega</ng-template>
-          <app-shipping-address [_formShippingAddress]="this.getShippingAddressGroup"></app-shipping-address>
-            <div class="w-full d-flex d-flex-column justify-content-between align-items-center">
-              <button [disabled]="true" matButton matStepperPrevious>Anterior</button>
-              <button matButton matStepperNext>Próximo</button>
-            </div>
-        </mat-step>
-        <mat-step>
-          <ng-template matStepLabel>Endereço de cobrança</ng-template>
-          <app-billing-address [_billingAddressForm]="this.getBillingAddresGroup"></app-billing-address>
-          <div class="w-full d-flex d-flex-column justify-content-between align-items-center">
-            <button matButton matStepperPrevious>Anterior</button>
-            <button matButton matStepperNext>Próximo</button>
-          </div>
-        </mat-step>
-        <mat-step>
-          <ng-template matStepLabel>Pagamento</ng-template>
+<div class="min-h-[70vh] bg-gray-100">
+  <app-checkout-steps [current]="step()" [canGoBack]="!order()" (back)="backTo($event)" />
 
-          <app-payment [_paymentForm]="this.getPaymentFormGroup"></app-payment>
-          <div class="w-full d-flex d-flex-column justify-content-between align-items-center">
-            <button matButton matStepperPrevious>Anterior</button>
-            <button [disabled]="true" matButton matStepperNext>Próximo</button>
+  <main class="mx-auto max-w-screen-lg px-4 pb-16 pt-8">
+    @switch (cartStatus()) {
+      @case ('empty') {
+        <div class="bn-card mx-auto flex max-w-lg flex-col items-center gap-3 py-10 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Seu carrinho está vazio</h1>
+          <p class="text-sm text-gray-600">Adicione produtos ao carrinho para finalizar a compra.</p>
+          <a routerLink="/" class="bn-btn-primary mt-2">Ver produtos</a>
+        </div>
+      }
+
+      @case ('error') {
+        <div role="alert" class="bn-card mx-auto flex max-w-lg flex-col items-center gap-3 py-10 text-center">
+          <h1 class="text-xl font-bold text-gray-900">Não foi possível carregar seu carrinho</h1>
+          <p class="text-sm text-gray-600">Tente novamente em instantes.</p>
+          <button type="button" class="bn-btn-primary mt-2" (click)="loadCart()">Tentar novamente</button>
+        </div>
+      }
+
+      @default {
+        @if (step() === 'done' && order(); as placed) {
+          <app-confirmation [order]="placed" />
+        } @else {
+          <div class="flex flex-wrap items-start gap-6">
+            <section class="min-w-0 flex-[999_1_560px]">
+              @switch (step()) {
+                @case ('address') {
+                  <app-address-step
+                    [addresses]="addresses()"
+                    [loading]="addressesLoading()"
+                    [selected]="selectedAddress()"
+                    (selectedChange)="selectedAddress.set($event)"
+                    [addressForm]="addressForm"
+                    [customerForm]="customerForm"
+                    [saveAddress]="saveAddress"
+                    [email]="email()"
+                  />
+                }
+                @case ('delivery') {
+                  @if (chosenAddress(); as address) {
+                    <app-delivery-step
+                      [address]="address"
+                      [options]="shippingOptions()"
+                      [loading]="shippingLoading()"
+                      [selected]="shippingId()"
+                      (select)="shippingId.set($event)"
+                      (changeAddress)="backTo('address')"
+                    />
+                  }
+                }
+                @case ('payment') {
+                  <app-pix-step
+                    [charge]="charge()"
+                    [remainingMs]="remainingMs()"
+                    [copied]="copied()"
+                    [busy]="busy()"
+                    (copy)="copyPixCode()"
+                    (regenerate)="createCharge()"
+                    (confirmDemo)="confirmDemoPayment()"
+                  />
+                }
+              }
+            </section>
+
+            <div class="min-w-0 flex-[1_1_320px]">
+              <app-order-summary
+                [items]="summaryItems()"
+                [subtotal]="subtotal()"
+                [shipping]="selectedShipping()"
+                [total]="total()"
+                [loading]="cartStatus() === 'loading'"
+              >
+                @switch (step()) {
+                  @case ('address') {
+                    <button type="button" class="bn-btn-primary" (click)="goToDelivery()" [disabled]="cartStatus() !== 'ready'">
+                      Continuar para entrega
+                    </button>
+                    <a routerLink="/cart" class="bn-link text-center text-sm">Voltar ao carrinho</a>
+                  }
+                  @case ('delivery') {
+                    <button type="button" class="bn-btn-primary" (click)="placeOrder()" [disabled]="busy() || shippingLoading() || !selectedShipping()">
+                      {{ busy() ? 'Criando pedido…' : 'Continuar para pagamento' }}
+                    </button>
+                    <button type="button" class="bn-link text-center text-sm" (click)="backTo('address')">Voltar ao endereço</button>
+                  }
+                  @case ('payment') {
+                    @if (order(); as placed) {
+                      <div class="flex flex-col gap-1.5 border-t border-gray-200 pt-4 text-sm">
+                        <span class="text-gray-600">Pedido</span>
+                        <span class="font-medium text-gray-900">#{{ placed.number }}</span>
+                        <span class="mt-1 text-gray-600">Entregar em</span>
+                        <span class="text-gray-900">{{ placed.address.street }}, {{ placed.address.number }} · {{ placed.address.city }} – {{ placed.address.state }}</span>
+                      </div>
+                    }
+                  }
+                }
+              </app-order-summary>
+            </div>
           </div>
-        </mat-step>
-      </mat-stepper>
-  </section>
-</main>
+        }
+      }
+    }
+  </main>
+</div>

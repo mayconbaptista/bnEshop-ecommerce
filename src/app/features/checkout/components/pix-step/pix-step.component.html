@@ -1,0 +1,73 @@
+<div class="flex flex-col gap-6">
+  <h1 class="text-[28px] font-bold text-gray-900">Pague com Pix</h1>
+
+  <app-demo-notice>O pedido foi enviado ao backend, mas a cobrança Pix ainda é simulada: o código abaixo não paga nada.</app-demo-notice>
+
+  @if (charge(); as pix) {
+    <div class="bn-card flex flex-wrap items-start gap-8 p-7">
+      <div class="flex flex-col items-center gap-3">
+        <div
+          role="img"
+          aria-label="QR Code de demonstração"
+          class="flex size-[220px] flex-col items-center justify-center gap-2 rounded-lg border border-gray-300 bg-gray-50 p-4 text-center text-sm text-gray-600"
+        >
+          <svg class="size-12 text-gray-500" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v7M14 20h3" /></svg>
+          QR Code disponível quando o Pix for integrado
+        </div>
+        @if (expired()) {
+          <span class="rounded-full bg-red-50 px-3 py-1.5 text-sm font-medium text-red-800">Código expirado</span>
+        } @else {
+          <span class="flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-sm text-amber-900">
+            <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            Expira em <strong class="tabular-nums">{{ countdown() }}</strong>
+          </span>
+        }
+      </div>
+
+      <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-5">
+        <div class="flex flex-col gap-1">
+          <span class="text-sm text-gray-600">Valor a pagar</span>
+          <span class="text-[32px] font-bold text-gray-900">{{ pix.amount | currency: 'BRL' }}</span>
+        </div>
+        <ol class="flex list-decimal flex-col gap-2 pl-5 text-[15px] leading-snug text-gray-900">
+          <li>Abra o app do seu banco e escolha <strong>Pix</strong>.</li>
+          <li>Escaneie o QR Code ou use o código copia e cola.</li>
+          <li>Confirme o pagamento. Avisamos aqui assim que ele cair.</li>
+        </ol>
+
+        @if (expired()) {
+          <button type="button" class="bn-btn-dark self-start" (click)="regenerate.emit()" [disabled]="busy()">Gerar novo código</button>
+        } @else {
+          <div class="flex flex-col gap-2">
+            <label for="pix-code" class="text-sm font-medium text-gray-900">Pix copia e cola</label>
+            <div class="flex flex-wrap gap-2">
+              <input
+                id="pix-code"
+                type="text"
+                readonly
+                [value]="pix.copyPasteCode"
+                class="bn-input min-w-0 flex-[1_1_200px] font-mono text-[13px] text-gray-700"
+              />
+              <button type="button" class="bn-btn-dark" (click)="copy.emit()">
+                <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></svg>
+                {{ copied() ? 'Copiado!' : 'Copiar' }}
+              </button>
+            </div>
+            <span class="sr-only" aria-live="polite">{{ copied() ? 'Código copiado' : '' }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="bn-card flex flex-wrap items-center gap-3.5 py-4">
+      <span class="size-3 shrink-0 rounded-full bg-yellow-400 ring-4 ring-amber-100" aria-hidden="true"></span>
+      <span class="min-w-[200px] flex-1 text-[15px] text-gray-900" role="status">Aguardando pagamento.</span>
+      <button type="button" class="bn-link min-h-11 text-sm" (click)="confirmDemo.emit()" [disabled]="busy() || expired()">
+        Simular pagamento aprovado
+      </button>
+    </div>
+  } @else {
+    <div class="bn-card h-72 animate-pulse bg-gray-50" aria-hidden="true"></div>
+    <p role="status" class="sr-only">Gerando a cobrança Pix…</p>
+  }
+</div>

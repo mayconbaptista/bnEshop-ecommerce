@@ -1,0 +1,85 @@
+<div [formGroup]="form()" class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+  @if (showNickname()) {
+    <label class="bn-label sm:col-span-2">
+      <span>Apelido <span class="bn-hint">opcional</span></span>
+      <input class="bn-input" type="text" formControlName="nickname" placeholder="Casa, Trabalho…" />
+    </label>
+  }
+
+  <label class="bn-label" [class]="showNickname() ? 'sm:col-span-4' : 'sm:col-span-6'">
+    Destinatário
+    <input class="bn-input" type="text" formControlName="recipient" autocomplete="name" [attr.aria-invalid]="invalid('recipient')" />
+    @if (invalid('recipient')) {
+      <span class="bn-error">Informe quem vai receber.</span>
+    }
+  </label>
+
+  <label class="bn-label sm:col-span-2">
+    CEP
+    <input
+      class="bn-input"
+      type="text"
+      inputmode="numeric"
+      formControlName="zipCode"
+      bnMask="cep"
+      autocomplete="postal-code"
+      placeholder="00000-000"
+      [attr.aria-invalid]="invalid('zipCode')"
+    />
+    @if (invalid('zipCode')) {
+      <span class="bn-error">CEP com 8 dígitos.</span>
+    }
+  </label>
+
+  <label class="bn-label sm:col-span-4">
+    Rua
+    <input class="bn-input" type="text" formControlName="street" autocomplete="address-line1" [attr.aria-invalid]="invalid('street')" />
+    @if (invalid('street')) {
+      <span class="bn-error">Informe a rua.</span>
+    }
+  </label>
+
+  <label class="bn-label sm:col-span-2">
+    Número
+    <input class="bn-input" type="text" formControlName="number" [attr.aria-invalid]="invalid('number')" />
+    @if (invalid('number')) {
+      <span class="bn-error">Informe o número.</span>
+    }
+  </label>
+
+  <label class="bn-label sm:col-span-4">
+    <span>Complemento <span class="bn-hint">opcional</span></span>
+    <input class="bn-input" type="text" formControlName="complement" autocomplete="address-line2" />
+  </label>
+
+  <label class="bn-label sm:col-span-2">
+    Bairro
+    <input class="bn-input" type="text" formControlName="district" [attr.aria-invalid]="invalid('district')" />
+    @if (invalid('district')) {
+      <span class="bn-error">Informe o bairro.</span>
+    }
+  </label>
+
+  <label class="bn-label sm:col-span-3">
+    Cidade
+    <input class="bn-input" type="text" formControlName="city" autocomplete="address-level2" [attr.aria-invalid]="invalid('city')" />
+    @if (invalid('city')) {
+      <span class="bn-error">Informe a cidade.</span>
+    }
+  </label>
+
+  <label class="bn-label sm:col-span-1">
+    UF
+    <input
+      class="bn-input uppercase"
+      type="text"
+      maxlength="2"
+      formControlName="state"
+      autocomplete="address-level1"
+      [attr.aria-invalid]="invalid('state')"
+    />
+    @if (invalid('state')) {
+      <span class="bn-error">2 letras.</span>
+    }
+  </label>
+</div>

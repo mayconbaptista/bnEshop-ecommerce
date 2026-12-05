@@ -4,21 +4,41 @@
 @plugin "flowbite/plugin";
 @plugin "flowbite-typography";
 @source "../node_modules/flowbite";
-@import '@angular/material/prebuilt-themes/indigo-pink.css';
 
 html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 
 /*
- * Tailwind Preflight define border-style em todos os elementos. No outline do
- * Angular Material isso faz a lateral direita do notch aparecer ao lado do
- * mat-label quando o campo recebe foco.
+ * Peças de formulário e botões das telas novas (checkout, login, área do
+ * cliente). Classes globais, e não um componente, porque são só estilo: um
+ * <input> continua sendo um <input> nativo para o ReactiveForms.
  */
-.mat-mdc-form-field .mdc-notched-outline__notch {
-  border-right-style: none;
+@layer components {
+  .bn-card { @apply rounded-lg border border-gray-200 bg-white p-6; }
+  .bn-label { @apply flex flex-col gap-1.5 text-sm font-medium text-gray-900; }
+  .bn-input {
+    @apply h-11 w-full rounded-md border border-gray-400 bg-white px-3 text-[15px] text-gray-900
+      placeholder:text-gray-500 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-300
+      read-only:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-500
+      aria-[invalid=true]:border-2 aria-[invalid=true]:border-red-700;
+  }
+  .bn-error { @apply flex items-center gap-1.5 text-[13px] font-normal text-red-700; }
+  .bn-hint { @apply text-[13px] font-normal text-gray-600; }
+  .bn-btn-primary {
+    @apply inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-yellow-400 px-5
+      text-base font-bold text-gray-900 hover:bg-yellow-300 focus:outline-none focus:ring-4 focus:ring-yellow-200
+      disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500;
+  }
+  .bn-btn-dark {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-900 px-6
+      text-[15px] font-medium text-white hover:bg-gray-700 focus:outline-none focus:ring-4 focus:ring-gray-300
+      disabled:cursor-not-allowed disabled:bg-gray-300;
+  }
+  .bn-btn-outline {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-gray-400 bg-white
+      px-5 text-[15px] font-medium text-gray-900 hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-200
+      disabled:cursor-not-allowed disabled:text-gray-400;
+  }
+  .bn-link { @apply cursor-pointer font-medium text-blue-700 underline-offset-2 hover:text-blue-900 hover:underline; }
 }
 
-[dir="rtl"] .mat-mdc-form-field .mdc-notched-outline__notch {
-  border-right-style: solid;
-  border-left-style: none;
-}
